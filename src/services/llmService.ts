@@ -58,9 +58,9 @@ export async function getTarotReading(request: LLMRequest): Promise<string> {
 
 // 本地开发时的直连备用方案
 async function getLocalDirectReading(topic: string, cardList: string): Promise<string> {
-  const endpoint = (import.meta.env.VITE_LLM_ENDPOINT as string | undefined) ?? '';
-  const apiKey = (import.meta.env.VITE_LLM_API_KEY as string | undefined) ?? '';
-  const model = (import.meta.env.VITE_LLM_MODEL as string | undefined) ?? '';
+  const endpoint = (import.meta.env.VITE_LLM_ENDPOINT as string | '') ?? '';
+  const apiKey = (import.meta.env.VITE_LLM_API_KEY as string | '') ?? '';
+  const model = (import.meta.env.VITE_LLM_MODEL as string | '') || '';
 
   if (!endpoint) throw new Error('缺少环境变量：VITE_LLM_ENDPOINT');
   if (!apiKey) throw new Error('缺少环境变量：VITE_LLM_API_KEY');
@@ -75,10 +75,11 @@ async function getLocalDirectReading(topic: string, cardList: string): Promise<s
     `输出要求：\n` +
     `1) 用中文输出\n` +
     `2) 分为「总体概览」「过去」「现在」「未来」「建议」五段\n` +
-    `3) 每段 3-6 句，避免空泛套话，尽量结合牌义与正逆位的张力\n` +
+    `3) 每段 2-4 句，避免空泛套话，尽量结合牌义与正逆位的张力，表达直观简洁\n` +
     `4) 不要使用任何 Markdown 强调符号，比如星号(*) 或粗体符号\n`+
     `5) 保证结果的公平公正，不偏重任何牌义或正逆位的解释，好坏都必须被考虑在内\n`+
-    `6) 建议段必须包含具体的建议，不能只是空泛的建议,输出直白`;
+    `6) 建议段必须包含具体的建议，不能只是空泛的建议,输出直白\n`+
+    `7) 必须在整段解读的最后一行，单独加上落款：“好运——LH”`;
 
   const res = await fetch(url, {
     method: 'POST',
@@ -88,7 +89,7 @@ async function getLocalDirectReading(topic: string, cardList: string): Promise<s
     },
     body: JSON.stringify({
       model,
-      temperature: 0.7,
+      temperature: 0.8,
       messages: [
         { role: 'system', content: 'You are a tarot reader.' },
         { role: 'user', content: prompt }

@@ -48,7 +48,8 @@ export default async function handler(
       `1) 用中文输出\n` +
       `2) 分为「总体概览」「过去」「现在」「未来」「建议」五段\n` +
       `3) 每段 3-6 句，避免空泛套话，尽量结合牌义与正逆位的张力\n` +
-      `4) 不要使用任何 Markdown 强调符号，比如星号(*) 或粗体符号\n`;
+      `4) 不要使用任何 Markdown 强调符号，比如星号(*) 或粗体符号\n` +
+      `5) 必须在整段解读的最后一行，单独加上落款：“好运——LH”\n`;
 
     console.log(`Sending request to LLM for topic: ${topic}`);
 
