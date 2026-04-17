@@ -1,0 +1,109 @@
+import { TarotCard } from '../store/useTarotStore';
+
+export interface LLMRequest {
+  topic: string;
+  cards: TarotCard[];
+}
+
+export async function getTarotReading(request: LLMRequest): Promise<string> {
+  const cardList = request.cards
+    .map((c, idx) => `${idx + 1}. ${c.name}（${c.isReversed ? '逆位' : '正位'}）`)
+    .join('\n');
+
+  // 判断是否在本地开发环境
+  // 如果是本地开发环境，可以直接使用 VITE_ 环境变量直连 LLM（方便调试）
+  // 否则（部署到 Vercel 后），调用同源的 /api/chat 接口
+  const isLocalDev = import.meta.env.DEV;
+  
+  if (isLocalDev && import.meta.env.VITE_LLM_API_KEY) {
+    console.log('检测到本地开发环境且已配置 VITE_LLM_API_KEY，直接发起本地请求');
+    return getLocalDirectReading(request.topic, cardList);
+  }
+
+  // 走 Vercel Serverless Function
+  const apiUrl = '/api/chat';
+  
+  try {
+    const res = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        topic: request.topic,
+        cardList: cardList
+      })
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`服务器请求失败：${res.status} ${res.statusText}${text ? `\n${text}` : ''}`);
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (data.content && typeof data.content === 'string') {
+      return data.content.trim();
+    }
+
+    if (data.error) {
+      throw new Error(`服务器错误：${data.error}`);
+    }
+
+    throw new Error('服务器响应格式不符合预期');
+  } catch (error) {
+    console.error('API request failed:', error);
+    throw error;
+  }
+}
+
+// 本地开发时的直连备用方案
+async function getLocalDirectReading(topic: string, cardList: string): Promise<string> {
+  const endpoint = (import.meta.env.VITE_LLM_ENDPOINT as string | undefined) ?? '';
+  const apiKey = (import.meta.env.VITE_LLM_API_KEY as string | undefined) ?? '';
+  const model = (import.meta.env.VITE_LLM_MODEL as string | undefined) ?? '';
+
+  if (!endpoint) throw new Error('缺少环境变量：VITE_LLM_ENDPOINT');
+  if (!apiKey) throw new Error('缺少环境变量：VITE_LLM_API_KEY');
+  if (!model) throw new Error('缺少环境变量：VITE_LLM_MODEL');
+
+  const url = endpoint.replace(/\/$/, '') + '/chat/completions';
+
+  const prompt =
+    `你是一位成熟、精炼、但富有诗意的塔罗占卜师。请基于用户的主题与三张牌给出解读。\n\n` +
+    `主题：${topic}\n` +
+    `抽到的三张牌（依次代表：过去 / 现在 / 未来）：\n${cardList}\n\n` +
+    `输出要求：\n` +
+    `1) 用中文输出\n` +
+    `2) 分为「总体概览」「过去」「现在」「未来」「建议」五段\n` +
+    `3) 每段 3-6 句，避免空泛套话，尽量结合牌义与正逆位的张力\n` +
+    `4) 不要使用任何 Markdown 强调符号，比如星号(*) 或粗体符号\n`+
+    `5) 保证结果的公平公正，不偏重任何牌义或正逆位的解释，好坏都必须被考虑在内\n`+
+    `6) 建议段必须包含具体的建议，不能只是空泛的建议,输出直白`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.7,
+      messages: [
+        { role: 'system', content: 'You are a tarot reader.' },
+        { role: 'user', content: prompt }
+      ]
+    })
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`LLM 请求失败：${res.status} ${res.statusText}${text ? `\n${text}` : ''}`);
+  }
+
+  const data = await res.json().catch(() => ({}));
+  const content = data?.choices?.[0]?.message?.content;
+  if (typeof content === 'string' && content.trim()) return content.trim();
+
+  throw new Error('LLM 响应格式不符合预期');
+}
