@@ -124,25 +124,31 @@ export const TopicSelection: React.FC = () => {
                     transition={{ delay: 0.25 + index * 0.08, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                     whileHover={{ x: 6 }}
                     whileTap={{ scale: 0.99 }}
-                    className="w-full text-left px-7 py-6 group outline-none"
+                    className="relative w-full text-left px-7 py-6 group outline-none transition-colors duration-500 hover:bg-white/[0.03]"
                   >
-                    <div className="flex items-start gap-5">
-                      <div className="pt-0.5 text-[color:var(--gold)]/70 font-[family-name:var(--serif)] text-2xl leading-none">
+                    {/* 悬浮时光晕效果 */}
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-[radial-gradient(ellipse_at_center,rgba(246,215,139,0.05)_0%,transparent_70%)] transition-opacity duration-700 pointer-events-none"></div>
+                    
+                    <div className="relative flex items-start gap-5">
+                      <div className="pt-0.5 text-[color:var(--gold)]/40 group-hover:text-[color:var(--gold)]/90 font-[family-name:var(--serif)] text-2xl italic leading-none transition-colors duration-500">
                         {String(index + 1).padStart(2, '0')}
                       </div>
                       <div className="flex-1">
                         <div className="flex items-baseline justify-between gap-4">
-                          <h3 className="font-[family-name:var(--serif)] text-2xl md:text-[28px] text-white/90 tracking-wide">
+                          <h3 className="font-[family-name:var(--serif)] text-2xl md:text-[28px] text-white/80 group-hover:text-white group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.3)] tracking-wide transition-all duration-500">
                             {topic.label}
                           </h3>
-                          <span className="text-[10px] tracking-[0.22em] text-white/45 group-hover:text-white/70 transition-colors">
+                          <span className="flex items-center gap-2 text-[10px] tracking-[0.22em] text-white/30 group-hover:text-[color:var(--gold)] transition-colors duration-500">
                             ENTER
+                            <svg className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                            </svg>
                           </span>
                         </div>
-                        <p className="mt-2 text-sm text-white/55 leading-relaxed group-hover:text-white/70 transition-colors">
+                        <p className="mt-2 text-sm text-white/50 leading-relaxed group-hover:text-white/70 transition-colors duration-500">
                           {topic.desc}
                         </p>
-                        <div className="mt-4 h-[1px] w-0 bg-[color:var(--gold)]/50 group-hover:w-20 transition-all duration-500"></div>
+                        <div className="mt-4 h-[1px] w-0 bg-[color:var(--gold)]/30 group-hover:w-full group-hover:bg-[color:var(--gold)]/60 transition-all duration-700 ease-out"></div>
                       </div>
                     </div>
                   </motion.button>
