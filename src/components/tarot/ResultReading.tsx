@@ -13,13 +13,15 @@ export const ResultReading: React.FC = () => {
     
     let currentIndex = 0;
     const intervalId = setInterval(() => {
-      setDisplayedText(prev => prev + reading[currentIndex]);
-      currentIndex++;
-      
       if (currentIndex >= reading.length) {
         clearInterval(intervalId);
         setIsTyping(false);
+        return;
       }
+      
+      const char = reading[currentIndex];
+      setDisplayedText(prev => prev + char);
+      currentIndex++;
     }, 50); // 打字机效果速度
     
     return () => clearInterval(intervalId);
